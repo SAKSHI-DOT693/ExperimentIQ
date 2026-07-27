@@ -1,5 +1,32 @@
+# Virtual Environment
 venv/
+.venv/
+
+# Environment Variables
+.env
+
+# Python Cache
 __pycache__/
 *.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Reports
+*.pdf
+
+# Logs
+*.log
+
+# Cache
+.cache/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+# Database
 *.db
-.env
+data/*.db

@@ -1,0 +1,266 @@
+from datetime import datetime
+
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle
+)
+
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib import colors
+
+from advisor.rules import (
+    get_best_model,
+    get_average_accuracy
+)
+
+from advisor.scoring import (
+    calculate_health_score,
+    get_grade
+)
+
+from advisor.recommendation_engine import (
+    generate_recommendations
+)
+
+from advisor.explanation import (
+    explain_best_model
+)
+
+from advisor.confidence import (
+    calculate_confidence
+)
+from utils.logger import setup_logger
+
+logger = setup_logger()
+
+
+def generate_pdf(df, output_path):
+    """
+    Generate ExperimentIQ AI Report PDF.
+    """
+
+    doc = SimpleDocTemplate(output_path)
+
+    styles = getSampleStyleSheet()
+
+    story = []
+
+    # =====================================================
+    # Title
+    # =====================================================
+
+    story.append(
+        Paragraph(
+            "ExperimentIQ",
+            styles["Title"]
+        )
+    )
+
+    story.append(
+        Paragraph(
+            "AI-Powered ML Experiment Report",
+            styles["Heading2"]
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"Generated on: {datetime.now().strftime('%d %B %Y %I:%M %p')}",
+            styles["Normal"]
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # =====================================================
+    # Calculate Values
+    # =====================================================
+
+    best = get_best_model(df)
+
+    avg = get_average_accuracy(df)
+
+    score = calculate_health_score(df)
+
+    grade = get_grade(score)
+
+    confidence, reasons = calculate_confidence(df)
+
+    # =====================================================
+    # Summary Table
+    # =====================================================
+
+    story.append(
+        Paragraph(
+            "Executive Summary",
+            styles["Heading2"]
+        )
+    )
+
+    story.append(Spacer(1, 10))
+
+    summary = [
+
+        ["Metric", "Value"],
+
+        ["Total Experiments", str(len(df))],
+
+        ["Best Model", best["model"]],
+
+        ["Average Accuracy", f"{avg:.2f}"],
+
+        ["Health Score", f"{score}/100"],
+
+        ["Grade", grade],
+
+        ["Confidence", f"{confidence}%"]
+    ]
+
+    table = Table(summary)
+
+    table.setStyle(
+
+        TableStyle([
+
+            ("BACKGROUND", (0, 0), (-1, 0), colors.darkblue),
+
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+
+            ("BOTTOMPADDING", (0, 0), (-1, 0), 10),
+
+            ("BACKGROUND", (0, 1), (-1, -1), colors.beige),
+
+            ("GRID", (0, 0), (-1, -1), 1, colors.grey),
+
+        ])
+
+    )
+
+    story.append(table)
+
+    story.append(Spacer(1, 20))
+
+    # =====================================================
+    # AI Recommendations
+    # =====================================================
+
+    story.append(
+        Paragraph(
+            "AI Recommendations",
+            styles["Heading2"]
+        )
+    )
+
+    recommendations = generate_recommendations(df)
+
+    for recommendation in recommendations:
+
+        story.append(
+
+            Paragraph(
+
+                f"• {recommendation}",
+
+                styles["BodyText"]
+
+            )
+
+        )
+
+    story.append(Spacer(1, 20))
+
+    # =====================================================
+    # Explainable AI
+    # =====================================================
+
+    story.append(
+        Paragraph(
+            "Explainable AI",
+            styles["Heading2"]
+        )
+    )
+
+    explanations = explain_best_model(df)
+
+    for explanation in explanations:
+
+        story.append(
+
+            Paragraph(
+
+                f"• {explanation}",
+
+                styles["BodyText"]
+
+            )
+
+        )
+
+    story.append(Spacer(1, 20))
+
+    # =====================================================
+    # Confidence Score
+    # =====================================================
+
+    story.append(
+        Paragraph(
+            "Confidence Analysis",
+            styles["Heading2"]
+        )
+    )
+
+    story.append(
+
+        Paragraph(
+
+            f"<b>Confidence Score:</b> {confidence}%",
+
+            styles["BodyText"]
+
+        )
+
+    )
+
+    story.append(Spacer(1, 10))
+
+    for reason in reasons:
+
+        story.append(
+
+            Paragraph(
+
+                f"• {reason}",
+
+                styles["BodyText"]
+
+            )
+
+        )
+
+    story.append(Spacer(1, 30))
+
+    # =====================================================
+    # Footer
+    # =====================================================
+
+    story.append(
+
+        Paragraph(
+
+            "Generated by ExperimentIQ",
+
+            styles["Italic"]
+
+        )
+
+    )
+
+    doc.build(story)
+    logger.info("PDF Report Generated Successfully")
